@@ -15,7 +15,7 @@ generateShotCharts <- function(games, index = 1, includeNonSOG = FALSE) {
   #Get base game info
   game <- games[index,]
   
-  shotdata <- getCleanedShotData(game)
+  shotdata <- getCleanedShotData(game, includeNonSOG)
   
   if(is.null(shotdata)) { #Error handled by app.R
     return(NULL)
@@ -162,12 +162,14 @@ buildScorelineString <- function(shotdata) {
 # Returns a string representing each team's total SOG (goals + shots on goal).
 #
 buildCaptionString <- function(shotdata) {
-  #Calculate team total shots on goal (SOG)
-  awaySOG <- nrow(shotdata |> filter(TeamCode == awayTeamAbbr))
-  homeSOG <- nrow(shotdata |> filter(TeamCode == homeTeamAbbr))
+  #Calculate team total shots on goal (SOG) and expected goals (xG)
+  awaySOG <- nrow(shotdata |> filter(TeamCode == awayTeamAbbr) |> filter(typeDescKey %in% c("shot-on-goal", "goal")))
+  homeSOG <- nrow(shotdata |> filter(TeamCode == homeTeamAbbr) |> filter(typeDescKey %in% c("shot-on-goal", "goal")))
+  awayXG <- shotdata |> filter(TeamCode == awayTeamAbbr) |> pull(xG) |> sum()
+  homeXG <- shotdata |> filter(TeamCode == homeTeamAbbr) |> pull(xG) |> sum()
   
   #Build SOG string to use as a caption
-  caption_string <- glue("Total SOG: {shotdata$awayTeamAbbr[1]} {awaySOG} - {shotdata$homeTeamAbbr[1]} {homeSOG}")
+  caption_string <- glue("Total SOG (xG): {shotdata$awayTeamAbbr[1]} {awaySOG} ({awayXG}) - {shotdata$homeTeamAbbr[1]} {homeSOG} ({homeXG})")
   
   return(caption_string)
 }

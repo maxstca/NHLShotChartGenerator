@@ -1,5 +1,6 @@
 library(tidyverse)
 source("CollectShotData.R")
+load("cache/xG.RData") #Loads xG.model object
 
 ## Shot data helper function
 #
@@ -75,8 +76,16 @@ getCleanedShotData <- function(game, includeNonSOG = FALSE) {
   shotdata <- shotdata |>
     rowwise() |>
     mutate(shotDistance = ifelse(TeamCode == awayTeamAbbr, getEuclideanDistance(c(x.Coord, y.Coord), c(-89, 0)), getEuclideanDistance(c(x.Coord, y.Coord), c(89, 0))),
-           shotAngle = ifelse(TeamCode == awayTeamAbbr, getShotAngle(c(x.Coord, y.Coord), c(-89, 0)), getShotAngle(c(x.Coord, y.Coord), c(89, 0)))) |>
+           shotAngle = ifelse(TeamCode == awayTeamAbbr, getShotAngle(c(x.Coord, y.Coord), c(-89, 0)), getShotAngle(c(x.Coord, y.Coord), c(89, 0))),
+           isHomeTeam = ifelse(TeamCode == homeTeamAbbr, TRUE, FALSE),
+           isOnTarget = ifelse(typeDescKey  %in% c("goal", "shot-on-goal"), TRUE, FALSE)) |>
+    ungroup() |>
+    rowwise() |>
+    mutate(gameStatus = deriveGameStatus(situationCode, isHomeTeam),
+           shotType = coalesce(shotType, "unknown")) |>
     ungroup()
+  
+  shotdata$xG <- round(predict(xG.model, newdata = shotdata, type = "response"), 2)
   
   return(shotdata)
   
@@ -123,5 +132,30 @@ getShotAngle <- function(shot_loc, goal_line = c(89, 0)) {
   
   return(angle)
   
+}
+
+deriveGameStatus <- function(situationCode, isHomeTeam = TRUE) {
+  code <- strsplit(situationCode, "")[[1]]
+  code <- as.numeric(code)
+  
+  status <- "EV"
+  
+  if (isHomeTeam && (code[1] + code[2] < code[3] + code[4])) {
+    status <- "PP"
+  } else if (isHomeTeam && (code[1] + code[2] > code[3] + code[4])) {
+    status <- "SH"
+  } else if (!isHomeTeam && (code[1] + code[2] < code[3] + code[4])) {
+    status <- "SH"
+  } else if (!isHomeTeam && (code[1] + code[2] > code[3] + code[4])) {
+    status <- "PP"
+  } else {
+    if (isHomeTeam && code[2] > code[3]) {
+      status <- "EN"
+    } else if (!isHomeTeam && code[2] < code[3]) {
+      status <- "EN"
+    }
+  }
+  
+  return (status)
 }
   

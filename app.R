@@ -117,7 +117,7 @@ server <- function(input, output, session) {
     )
     
     #Generate shot chart
-    p <- generateShotCharts(game_info(), index = input$game)
+    p <- generateShotCharts(game_info(), index = input$game, includeNonSOG = TRUE)
     
     #Validate that shot chart exists
     shiny::validate(
@@ -178,9 +178,9 @@ server <- function(input, output, session) {
   ### TABLE DISPLAY ###
   cleanedShotData <- reactive(
     df <- tryCatch ({
-      getCleanedShotData(game_info()[input$game,]) |> #Can remove this pipeline to view the raw shotdata for debugging, if necessary.
+      getCleanedShotData(game_info()[input$game,], includeNonSOG = TRUE) |> #Can remove this pipeline to view the raw shotdata for debugging, if necessary.
         select(number, periodType, timeRemaining, situationCode, typeDescKey, x.Coord, y.Coord,
-               shotType, shotDistance, shotAngle, awayScore, homeScore, awaySOG, homeSOG, firstName, lastName, TeamCode)
+               shotType, shotDistance, shotAngle, awayScore, homeScore, awaySOG, homeSOG, firstName, lastName, TeamCode, xG)
     }, error = function(e) {
       data.frame(error = "Shot data failed to generate! This error occurs if a game has not started yet or if shot data is incomplete early in a game.")
     })

@@ -1,6 +1,6 @@
-# ExpectedGoals.R
+# SeasonDataCacher.R
 #
-# Purpose: derive a basic expected goals model built off data from the 2025-2026 NHL Regular Season
+# Purpose: Pull bulk play-by-play data by season.
 
 library(tidyverse)
 source("CleanShotData.R")
@@ -34,8 +34,12 @@ getDataBySeason <- function(season, teamCount = 32, gamesPerTeam = 84, includeNo
 
 
 # Use the function calls below to call the data you want to catch, and save it to the cached data file. 
-shootingData <- getDataBySeason('2025', teamCount = 32, gamesPerTeam = 82, includeNonSOG = FALSE) 
-shootingData <- shootingData |>
+shootingData_withNonSOG <- getDataBySeason('2025', teamCount = 32, gamesPerTeam = 82, includeNonSOG = TRUE) 
+shootingData_withNonSOG <- shootingData_withNonSOG |>
   select(game_ID, number, periodType, timeRemaining, situationCode, typeDescKey, x.Coord, y.Coord,
-         shotType, shotDistance, shotAngle, awayScore, homeScore, awaySOG, homeSOG, shootingPlayerId, goalieInNetId, firstName, lastName, TeamCode)
-save(shootingData, file = "cache/20252026season.RData")
+         shotType, shotDistance, shotAngle, awayScore, homeScore, awaySOG, homeSOG, shootingPlayerId, goalieInNetId, firstName, lastName, TeamCode, homeTeamAbbr) |>
+  mutate(isGoal = ifelse(typeDescKey == "goal", 1, 0),
+         isOnTarget = ifelse(typeDescKey  %in% c("goal", "shot-on-goal"), TRUE, FALSE),
+         isHomeTeam = ifelse(TeamCode == homeTeamAbbr, TRUE, FALSE)) |>
+  select(-homeTeamAbbr)
+save(shootingData_withNonSOG, file = "cache/20252026season_includingNonSOG.RData")
