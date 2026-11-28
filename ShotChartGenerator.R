@@ -20,9 +20,13 @@ generateShotCharts <- function(games, index = 1, includeNonSOG = FALSE) {
   if(is.null(shotdata)) { #Error handled by app.R
     return(NULL)
   }
+  
+  #Remove shootout attempts/goals from the data
+  shotdata_noSO <- shotdata |>
+    filter(periodType != "SO")
 
   #Build legend based on game parameters
-  legend_args <- buildLegendParams(shotdata)
+  legend_args <- buildLegendParams(shotdata_noSO)
   
   #Generate final plot
   chart <- nhl_rink_plot() + 
@@ -34,7 +38,7 @@ generateShotCharts <- function(games, index = 1, includeNonSOG = FALSE) {
       title = buildTitleString(game$id, game$date, game$gameState),
       subtitle = buildScorelineString(shotdata),
       shape = "Shot Type",
-      caption = buildCaptionString(shotdata)
+      caption = buildCaptionString(shotdata_noSO)
     ) +
     scale_shape_manual(values = legend_args[[1]], labels = legend_args[[2]]) +
     theme_void() +

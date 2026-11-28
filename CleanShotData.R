@@ -69,10 +69,6 @@ getCleanedShotData <- function(game, includeNonSOG = FALSE) {
     }
   }
   
-  #Remove shootout attempts/goals from the data
-  shotdata <- shotdata |>
-    filter(periodType != "SO")
-  
   shotdata <- shotdata |>
     rowwise() |>
     mutate(shotDistance = ifelse(TeamCode == awayTeamAbbr, getEuclideanDistance(c(x.Coord, y.Coord), c(-89, 0)), getEuclideanDistance(c(x.Coord, y.Coord), c(89, 0))),
