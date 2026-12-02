@@ -78,7 +78,8 @@ getCleanedShotData <- function(game, includeNonSOG = FALSE) {
     ungroup() |>
     rowwise() |>
     mutate(gameStatus = deriveGameStatus(situationCode, isHomeTeam),
-           shotType = coalesce(shotType, "unknown")) |>
+           shotType = coalesce(shotType, "unknown"),
+           numSkaters = deriveNumSkaters(situationCode)) |>
     ungroup()
   
   shotdata$xG <- round(predict(xG.model, newdata = shotdata, type = "response"), 2)
@@ -153,5 +154,12 @@ deriveGameStatus <- function(situationCode, isHomeTeam = TRUE) {
   }
   
   return (status)
+}
+
+deriveNumSkaters <- function(situationCode) {
+  code <- strsplit(situationCode, "")[[1]]
+  code <- as.numeric(code)
+  
+  return (code[2] + code[3])
 }
   
