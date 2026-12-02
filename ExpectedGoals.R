@@ -22,7 +22,7 @@ train <- full_data[partition,]
 test <- full_data[-partition,]
 
 logit.model <- glm(as.factor(isGoal) ~ shotDistance * shotAngle * relevel(as.factor(gameStatus), ref = "EV")  
-                   + relevel(as.factor(shotType), ref = "wrist") 
+                   + as.factor(shotType) 
                    + relevel(as.factor(periodType), ref = "REG")
                    + numSkaters, 
                    data = train,
@@ -37,7 +37,7 @@ roc_obj <- roc(test$isGoal, predicted_outcomes)
 cat("Area Under Curve (AUC):", auc(roc_obj))
 
 xG.model <- glm(as.factor(isGoal) ~ shotDistance * shotAngle * relevel(as.factor(gameStatus), ref = "EV")  
-                + relevel(as.factor(shotType), ref = "wrist") 
+                + as.factor(shotType) 
                 + relevel(as.factor(periodType), ref = "REG")
                 + numSkaters, 
                 data = full_data,
